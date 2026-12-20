@@ -1,23 +1,30 @@
 # GMVPN Admin Runner
 
-Public source repository for GitHub-hosted jobs used by GMVPN Admin.
+Public source repository for allow-listed background jobs used by GMVPN Admin.
 
 ## Security boundary
 
-- Uses ephemeral GitHub-hosted runners, never a self-hosted runner in this public repository.
-- No workflow is triggered by pull requests or untrusted fork code.
-- GitHub token permissions are read-only by default and scoped per job.
-- Runtime credentials are supplied through GitHub Actions Secrets or protected Environments. Never commit credentials, database URLs, private keys, or production data.
-- The runner never connects directly to PostgreSQL; it communicates with the private Admin Backend over HTTPS.
-- Only allow-listed task types may be executed. The backend must never send arbitrary shell commands or source code for execution.
+- This repository is intentionally **Public** and must contain only non-sensitive source code and workflow definitions.
+- Use ephemeral GitHub-hosted Actions runners only. Self-hosted runners are prohibited for this public repository.
+- Current workflows are manual-only (`workflow_dispatch`). Never add secret-bearing `pull_request`, `pull_request_target`, or untrusted fork workflows.
+- Set explicit least-privilege `permissions` per workflow/job, short timeouts, concurrency controls, and disable persisted checkout credentials.
+- Runtime credentials are supplied only through GitHub Actions Secrets/Environments or an appropriate secret manager. Never commit credentials, database URLs, private keys, production data, or sensitive artifacts.
+- Runner communicates with the **Private Admin Backend** only over HTTPS using a dedicated, revocable Runner credential.
+- Runner never receives PostgreSQL credentials and never connects directly to the private PostgreSQL database.
+- Backend may dispatch only allow-listed task types. Never execute arbitrary shell commands, SQL, scripts, source code, or untrusted parameters received from an API caller.
+- Admin user, device, collector, and runner credentials are separate. Do not reuse tokens across trust boundaries.
 
-## Required secrets (when backend is deployed)
+## Runtime secrets (only after backend deployment)
 
-- ADMIN_API_BASE_URL: HTTPS URL of the Admin API.
-- ADMIN_RUNNER_TOKEN: dedicated, revocable runner credential.
+- `ADMIN_API_BASE_URL`: HTTPS URL of the deployed Admin API.
+- `ADMIN_RUNNER_TOKEN`: dedicated, revocable Runner credential scoped to Runner endpoints only.
 
-Do not put PostgreSQL credentials or broad personal access tokens in this repository.
+Do not configure PostgreSQL credentials or broad personal access tokens in this repository.
 
-## Status
+## Current status
 
-Initial scaffold only. Real collection and action execution remain disabled until the backend API contract, authentication, deployment, and task allow-list are implemented and tested.
+The workflow currently performs only a manual scaffold check. It does not call the Admin API, access secrets, collect project data, or execute production tasks. Real task execution remains disabled until authentication, task allow-listing, dispatch/lease protocol, deployment, and security tests are implemented.
+
+## Contract
+
+The authoritative data contract is maintained in the private repository at `gmvpn/gmvpn-admin-backend/contract-json`. Section 16 defines the public Runner/private Backend/database boundary. Do not duplicate or silently diverge from that contract.
